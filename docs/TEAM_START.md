@@ -11,8 +11,7 @@ Read CONTRACTS.md first. Validate every producer's output before handing it off.
 
 Module names follow the guide. Fix planning and HTML/terminal reporting are
 implemented (PLANNING_AND_REPORTING.md), as are the KB, attack-graph generation,
-scoring and VOI (ANALYSIS.md). Collection, Docker targets, the analyze/scan CLI
-commands and target integration tests are still to be implemented. Do not run fixture `command` strings as an execution API.
+scoring and VOI (ANALYSIS.md). Collection, Docker targets, the analyze/scan CLI commands and target integration tests are implemented. Do not run fixture `command` strings as an execution API.
 
 First integration milestone: collect one lab snapshot -> validate -> analyse ->
 validate analysis -> plan and compute residual -> populate VOI -> validate complete

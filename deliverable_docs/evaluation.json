@@ -1,0 +1,832 @@
+{
+  "date": "2026-11-29",
+  "revision": "38fc1168d9b80c001c47328db4abe1f8ae63add3",
+  "python": "3.14.7",
+  "platform": "macOS-15.8-x86_64-i386-64bit-Mach-O",
+  "machine": "x86_64",
+  "processor": "AMD Ryzen 5 PRO 3500U w/ Radeon Vega Mobile Gfx",
+  "method": "One warm-up then 10 sequential in-process runs per target. perf_counter times analyze (including KB loading and validation), finalize_results, compute_voi and write_report. Snapshot loading, Python startup and SSH excluded. Output overwritten on each run.",
+  "targets": {
+    "weak1": {
+      "evidence_count": 194,
+      "nodes": 6,
+      "edges": 4,
+      "paths": [
+        {
+          "id": "p-01",
+          "entry": "user:auditor",
+          "goal": "cred:/var/www/config.php",
+          "edges": [
+            "e-01"
+          ],
+          "confidence": 0.9,
+          "band": "High"
+        },
+        {
+          "id": "p-02",
+          "entry": "user:auditor",
+          "goal": "root",
+          "edges": [
+            "e-01",
+            "e-03",
+            "e-04"
+          ],
+          "confidence": 0.0729,
+          "band": "Low"
+        }
+      ],
+      "fixes": [
+        {
+          "description": "Restrict read access to /var/www/config.php",
+          "command": "chmod 640 /var/www/config.php",
+          "rollback": "Restore the recorded mode and owner of /var/www/config.php",
+          "type": "chmod",
+          "execution": "script_and_apply",
+          "id": "f-01",
+          "breaks_edges": [
+            "e-01",
+            "e-02"
+          ],
+          "risk_removed": 0.9
+        }
+      ],
+      "unknowns": [
+        {
+          "id": "u-01",
+          "prior": 0.5,
+          "resolving_check": "sudoers_full"
+        }
+      ],
+      "voi": [
+        {
+          "unknown": "u-01",
+          "value": 0.1215,
+          "changes_top_fix": false
+        }
+      ],
+      "missing": [
+        {
+          "check": "file_capabilities",
+          "detail": "file_capabilities: command not found",
+          "reason": "not_available"
+        },
+        {
+          "check": "sensitive_permissions",
+          "detail": "world_writable: 7 unreadable: /etc/ssl/private, /home/assessor, /home/dbadmin, /root, /var/cache/apt/archives/partial (+2 more)",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "ssh_keys",
+          "detail": "ssh_keys: 3 unreadable: /home/assessor, /home/dbadmin, /root/.ssh",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "sudo_rules",
+          "detail": "a password is required or sudo was refused",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "sudoers_full",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "suid_find",
+          "detail": "suid_find: 7 unreadable: /etc/ssl/private, /home/assessor, /home/dbadmin, /root, /var/cache/apt/archives/partial (+2 more)",
+          "reason": "permission_denied"
+        }
+      ],
+      "no_writes": {
+        "expected_changes": [],
+        "method": "filesystem_hash",
+        "status": "passed",
+        "unexpected_changes": []
+      },
+      "planning": {
+        "exact_status": "optimal",
+        "high_only_greedy": [
+          "f-01"
+        ],
+        "breakable_risk": 0.9,
+        "risk_curve": [
+          {
+            "fix_count": 0,
+            "risk_removed": 0.0,
+            "percent": 0.0
+          },
+          {
+            "fix_count": 1,
+            "risk_removed": 0.9,
+            "percent": 100.0
+          }
+        ],
+        "bands": {
+          "high_min": 0.6,
+          "medium_min": 0.3
+        },
+        "path_cutoff": 6
+      },
+      "predicted_all_selected_residual_count": 0,
+      "predicted_automatic_only_residual_count": 0,
+      "expected_pairs": 2,
+      "found_expected_pairs": 2,
+      "unexpected_pairs": 0,
+      "expected_high_pairs": 1,
+      "found_expected_high_pairs": 1,
+      "unexpected_high_pairs": 0,
+      "report_bytes": 475430,
+      "runs_ms": [
+        {
+          "analyze_ms": 3241.793023997161,
+          "plan_ms": 1702.0069729987881,
+          "voi_ms": 26.97857900056988,
+          "report_ms": 1759.5144980004989,
+          "total_ms": 6730.293073997018
+        },
+        {
+          "analyze_ms": 2687.101914001687,
+          "plan_ms": 2016.2327919970267,
+          "voi_ms": 29.048810996755492,
+          "report_ms": 2465.759237005841,
+          "total_ms": 7198.14275400131
+        },
+        {
+          "analyze_ms": 3767.843206995167,
+          "plan_ms": 2082.9104260046734,
+          "voi_ms": 59.61266299709678,
+          "report_ms": 2874.6009370006504,
+          "total_ms": 8784.967232997587
+        },
+        {
+          "analyze_ms": 4599.0967089965125,
+          "plan_ms": 2124.6019579994027,
+          "voi_ms": 32.5461800021003,
+          "report_ms": 2734.584807003557,
+          "total_ms": 9490.829654001573
+        },
+        {
+          "analyze_ms": 4026.4663540001493,
+          "plan_ms": 2034.320345002925,
+          "voi_ms": 33.705023997754324,
+          "report_ms": 3152.3706820007646,
+          "total_ms": 9246.862405001593
+        },
+        {
+          "analyze_ms": 3995.77756600047,
+          "plan_ms": 1789.7886379942065,
+          "voi_ms": 32.04480000567855,
+          "report_ms": 2352.234521997161,
+          "total_ms": 8169.845525997516
+        },
+        {
+          "analyze_ms": 3597.227156998997,
+          "plan_ms": 2118.7859310011845,
+          "voi_ms": 55.51946599734947,
+          "report_ms": 3376.9794149993686,
+          "total_ms": 9148.5119689969
+        },
+        {
+          "analyze_ms": 5407.670232998498,
+          "plan_ms": 2426.241460998426,
+          "voi_ms": 46.080003005045,
+          "report_ms": 2663.7719479986117,
+          "total_ms": 10543.763645000581
+        },
+        {
+          "analyze_ms": 4726.079674001085,
+          "plan_ms": 2338.857722999819,
+          "voi_ms": 40.704671999264974,
+          "report_ms": 2297.932829002093,
+          "total_ms": 9403.574898002262
+        },
+        {
+          "analyze_ms": 3684.336510996218,
+          "plan_ms": 2334.1331430056016,
+          "voi_ms": 31.055744999321178,
+          "report_ms": 2174.2286730004707,
+          "total_ms": 8223.754072001611
+        }
+      ],
+      "timing_summary": {
+        "analyze_ms": {
+          "median": 3881.8103864978184,
+          "min": 2687.101914001687,
+          "max": 5407.670232998498
+        },
+        "plan_ms": {
+          "median": 2100.848178502929,
+          "min": 1702.0069729987881,
+          "max": 2426.241460998426
+        },
+        "voi_ms": {
+          "median": 33.12560199992731,
+          "min": 26.97857900056988,
+          "max": 59.61266299709678
+        },
+        "report_ms": {
+          "median": 2564.7655925022264,
+          "min": 1759.5144980004989,
+          "max": 3376.9794149993686
+        },
+        "total_ms": {
+          "median": 8966.739600997244,
+          "min": 6730.293073997018,
+          "max": 10543.763645000581
+        }
+      }
+    },
+    "weak2": {
+      "evidence_count": 162,
+      "nodes": 4,
+      "edges": 1,
+      "paths": [
+        {
+          "id": "p-01",
+          "entry": "user:www-data",
+          "goal": "root",
+          "edges": [
+            "e-01"
+          ],
+          "confidence": 0.9,
+          "band": "High"
+        }
+      ],
+      "fixes": [
+        {
+          "description": "Make /opt/backup.sh owned and writable only by root",
+          "command": "chown root:root /opt/backup.sh && chmod 755 /opt/backup.sh",
+          "rollback": "chown root:www-data /opt/backup.sh && chmod 775 /opt/backup.sh",
+          "type": "chown",
+          "execution": "script_and_apply",
+          "id": "f-01",
+          "breaks_edges": [
+            "e-01"
+          ],
+          "risk_removed": 0.9
+        }
+      ],
+      "unknowns": [],
+      "voi": [],
+      "missing": [
+        {
+          "check": "file_capabilities",
+          "detail": "file_capabilities: command not found",
+          "reason": "not_available"
+        },
+        {
+          "check": "sensitive_permissions",
+          "detail": "world_writable: 5 unreadable: /etc/ssl/private, /root, /var/cache/apt/archives/partial, /var/cache/ldconfig, /var/spool/cron/crontabs",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "ssh_keys",
+          "detail": "ssh_keys: 1 unreadable: /root/.ssh",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "sudo_rules",
+          "detail": "a password is required or sudo was refused",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "sudoers_full",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "suid_find",
+          "detail": "suid_find: 5 unreadable: /etc/ssl/private, /root, /var/cache/apt/archives/partial, /var/cache/ldconfig, /var/spool/cron/crontabs",
+          "reason": "permission_denied"
+        }
+      ],
+      "no_writes": {
+        "expected_changes": [],
+        "method": "filesystem_hash",
+        "status": "passed",
+        "unexpected_changes": []
+      },
+      "planning": {
+        "exact_status": "optimal",
+        "high_only_greedy": [
+          "f-01"
+        ],
+        "breakable_risk": 0.9,
+        "risk_curve": [
+          {
+            "fix_count": 0,
+            "risk_removed": 0.0,
+            "percent": 0.0
+          },
+          {
+            "fix_count": 1,
+            "risk_removed": 0.9,
+            "percent": 100.0
+          }
+        ],
+        "bands": {
+          "high_min": 0.6,
+          "medium_min": 0.3
+        },
+        "path_cutoff": 6
+      },
+      "predicted_all_selected_residual_count": 0,
+      "predicted_automatic_only_residual_count": 0,
+      "expected_pairs": 1,
+      "found_expected_pairs": 1,
+      "unexpected_pairs": 0,
+      "expected_high_pairs": 1,
+      "found_expected_high_pairs": 1,
+      "unexpected_high_pairs": 0,
+      "report_bytes": 456812,
+      "runs_ms": [
+        {
+          "analyze_ms": 3183.0649500043364,
+          "plan_ms": 1161.8349339987617,
+          "voi_ms": 7.57405500189634,
+          "report_ms": 1919.2206269945018,
+          "total_ms": 6271.694565999496
+        },
+        {
+          "analyze_ms": 3163.9348809985677,
+          "plan_ms": 1541.3083649982582,
+          "voi_ms": 6.876196006487589,
+          "report_ms": 2281.5067619958427,
+          "total_ms": 6993.626203999156
+        },
+        {
+          "analyze_ms": 4213.20842699788,
+          "plan_ms": 2082.5761390005937,
+          "voi_ms": 8.122824001475237,
+          "report_ms": 2995.7383000000846,
+          "total_ms": 9299.645690000034
+        },
+        {
+          "analyze_ms": 3756.3685459972476,
+          "plan_ms": 2312.8089090023423,
+          "voi_ms": 8.027837000554428,
+          "report_ms": 2325.40412099479,
+          "total_ms": 8402.609412994934
+        },
+        {
+          "analyze_ms": 3280.4431110052974,
+          "plan_ms": 1537.4123279980267,
+          "voi_ms": 7.453819001966622,
+          "report_ms": 1916.8064789992059,
+          "total_ms": 6742.115737004497
+        },
+        {
+          "analyze_ms": 3494.184220995521,
+          "plan_ms": 1951.9157160029863,
+          "voi_ms": 16.16848399862647,
+          "report_ms": 1880.977371998597,
+          "total_ms": 7343.245792995731
+        },
+        {
+          "analyze_ms": 2913.353145995643,
+          "plan_ms": 1542.7334580017487,
+          "voi_ms": 8.723020000616089,
+          "report_ms": 1862.457698000071,
+          "total_ms": 6327.267321998079
+        },
+        {
+          "analyze_ms": 2903.9120499946875,
+          "plan_ms": 1801.8648959987331,
+          "voi_ms": 7.500958003220148,
+          "report_ms": 1562.8288660009275,
+          "total_ms": 6276.106769997568
+        },
+        {
+          "analyze_ms": 2165.348668000661,
+          "plan_ms": 1267.6792649945128,
+          "voi_ms": 5.354242006433196,
+          "report_ms": 1334.8129139994853,
+          "total_ms": 4773.195089001092
+        },
+        {
+          "analyze_ms": 2278.6115019989666,
+          "plan_ms": 1447.2838319998118,
+          "voi_ms": 7.704098999965936,
+          "report_ms": 1300.8526909979992,
+          "total_ms": 5034.4521239967435
+        }
+      ],
+      "timing_summary": {
+        "analyze_ms": {
+          "median": 3173.499915501452,
+          "min": 2165.348668000661,
+          "max": 4213.20842699788
+        },
+        "plan_ms": {
+          "median": 1542.0209115000034,
+          "min": 1161.8349339987617,
+          "max": 2312.8089090023423
+        },
+        "voi_ms": {
+          "median": 7.639077000931138,
+          "min": 5.354242006433196,
+          "max": 16.16848399862647
+        },
+        "report_ms": {
+          "median": 1898.8919254989014,
+          "min": 1300.8526909979992,
+          "max": 2995.7383000000846
+        },
+        "total_ms": {
+          "median": 6534.691529501288,
+          "min": 4773.195089001092,
+          "max": 9299.645690000034
+        }
+      }
+    },
+    "weak3": {
+      "evidence_count": 174,
+      "nodes": 4,
+      "edges": 2,
+      "paths": [
+        {
+          "id": "p-01",
+          "entry": "user:auditor",
+          "goal": "root",
+          "edges": [
+            "e-01"
+          ],
+          "confidence": 0.9,
+          "band": "High"
+        },
+        {
+          "id": "p-02",
+          "entry": "user:auditor",
+          "goal": "asset:/etc/shadow",
+          "edges": [
+            "e-02"
+          ],
+          "confidence": 0.8,
+          "band": "High"
+        }
+      ],
+      "fixes": [
+        {
+          "description": "Remove file capabilities from /opt/python",
+          "command": "setcap -r /opt/python",
+          "rollback": "Restore the recorded capabilities on /opt/python with setcap",
+          "type": "capability",
+          "execution": "recommend_only",
+          "id": "f-01",
+          "breaks_edges": [
+            "e-01"
+          ],
+          "risk_removed": 0.9
+        },
+        {
+          "description": "Restrict read access to /etc/shadow",
+          "command": "chmod 640 /etc/shadow",
+          "rollback": "chmod 644 /etc/shadow",
+          "type": "chmod",
+          "execution": "script_and_apply",
+          "id": "f-02",
+          "breaks_edges": [
+            "e-02"
+          ],
+          "risk_removed": 0.8
+        }
+      ],
+      "unknowns": [],
+      "voi": [],
+      "missing": [
+        {
+          "check": "sensitive_permissions",
+          "detail": "world_writable: 4 unreadable: /etc/ssl/private, /root, /var/cache/apt/archives/partial, /var/cache/ldconfig",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "ssh_keys",
+          "detail": "ssh_keys: 1 unreadable: /root/.ssh",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "sudo_rules",
+          "detail": "a password is required or sudo was refused",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "sudoers_full",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "suid_find",
+          "detail": "suid_find: 4 unreadable: /etc/ssl/private, /root, /var/cache/apt/archives/partial, /var/cache/ldconfig",
+          "reason": "permission_denied"
+        }
+      ],
+      "no_writes": {
+        "expected_changes": [],
+        "method": "filesystem_hash",
+        "status": "passed",
+        "unexpected_changes": []
+      },
+      "planning": {
+        "exact_status": "optimal",
+        "high_only_greedy": [
+          "f-01",
+          "f-02"
+        ],
+        "breakable_risk": 1.7000000000000002,
+        "risk_curve": [
+          {
+            "fix_count": 0,
+            "risk_removed": 0.0,
+            "percent": 0.0
+          },
+          {
+            "fix_count": 1,
+            "risk_removed": 0.9,
+            "percent": 52.94117647058823
+          },
+          {
+            "fix_count": 2,
+            "risk_removed": 1.7000000000000002,
+            "percent": 100.0
+          }
+        ],
+        "bands": {
+          "high_min": 0.6,
+          "medium_min": 0.3
+        },
+        "path_cutoff": 6
+      },
+      "predicted_all_selected_residual_count": 0,
+      "predicted_automatic_only_residual_count": 1,
+      "expected_pairs": 2,
+      "found_expected_pairs": 2,
+      "unexpected_pairs": 0,
+      "expected_high_pairs": 2,
+      "found_expected_high_pairs": 2,
+      "unexpected_high_pairs": 0,
+      "report_bytes": 464024,
+      "runs_ms": [
+        {
+          "analyze_ms": 2789.370077000058,
+          "plan_ms": 1212.3137570015388,
+          "voi_ms": 12.269341001228895,
+          "report_ms": 1653.6590579999029,
+          "total_ms": 5667.612233002728
+        },
+        {
+          "analyze_ms": 2291.5493170003174,
+          "plan_ms": 1158.0616569990525,
+          "voi_ms": 7.574626004497986,
+          "report_ms": 1503.33549700008,
+          "total_ms": 4960.521097003948
+        },
+        {
+          "analyze_ms": 2822.4208329993417,
+          "plan_ms": 1402.9769350017887,
+          "voi_ms": 7.72693200269714,
+          "report_ms": 1755.8219130005455,
+          "total_ms": 5988.946613004373
+        },
+        {
+          "analyze_ms": 2414.9531399962143,
+          "plan_ms": 1447.9096560025937,
+          "voi_ms": 9.897261996229645,
+          "report_ms": 2346.7738600011216,
+          "total_ms": 6219.533917996159
+        },
+        {
+          "analyze_ms": 2846.3877030008007,
+          "plan_ms": 1576.9566119997762,
+          "voi_ms": 8.782340999459848,
+          "report_ms": 2682.6893179968465,
+          "total_ms": 7114.815973996883
+        },
+        {
+          "analyze_ms": 3359.0502189981635,
+          "plan_ms": 1492.5227070052642,
+          "voi_ms": 8.13687099434901,
+          "report_ms": 2157.223440000962,
+          "total_ms": 7016.933236998739
+        },
+        {
+          "analyze_ms": 3127.2763079978176,
+          "plan_ms": 2185.5040099981125,
+          "voi_ms": 19.15572600410087,
+          "report_ms": 2269.425603997661,
+          "total_ms": 7601.361647997692
+        },
+        {
+          "analyze_ms": 2781.1558110042824,
+          "plan_ms": 1458.8251569948625,
+          "voi_ms": 7.383107003988698,
+          "report_ms": 1807.2570199947222,
+          "total_ms": 6054.621094997856
+        },
+        {
+          "analyze_ms": 3648.6362450013985,
+          "plan_ms": 1227.0977849984774,
+          "voi_ms": 7.51583600504091,
+          "report_ms": 1622.1834349998971,
+          "total_ms": 6505.433301004814
+        },
+        {
+          "analyze_ms": 2417.543117000605,
+          "plan_ms": 1784.138321003411,
+          "voi_ms": 7.700521993683651,
+          "report_ms": 1791.5431190049276,
+          "total_ms": 6000.925079002627
+        }
+      ],
+      "timing_summary": {
+        "analyze_ms": {
+          "median": 2805.8954549996997,
+          "min": 2291.5493170003174,
+          "max": 3648.6362450013985
+        },
+        "plan_ms": {
+          "median": 1453.367406498728,
+          "min": 1158.0616569990525,
+          "max": 2185.5040099981125
+        },
+        "voi_ms": {
+          "median": 7.931901498523075,
+          "min": 7.383107003988698,
+          "max": 19.15572600410087
+        },
+        "report_ms": {
+          "median": 1799.400069499825,
+          "min": 1503.33549700008,
+          "max": 2682.6893179968465
+        },
+        "total_ms": {
+          "median": 6137.077506497008,
+          "min": 4960.521097003948,
+          "max": 7601.361647997692
+        }
+      }
+    },
+    "hardened": {
+      "evidence_count": 158,
+      "nodes": 3,
+      "edges": 0,
+      "paths": [],
+      "fixes": [],
+      "unknowns": [],
+      "voi": [],
+      "missing": [
+        {
+          "check": "file_capabilities",
+          "detail": "file_capabilities: command not found",
+          "reason": "not_available"
+        },
+        {
+          "check": "sensitive_permissions",
+          "detail": "world_writable: 4 unreadable: /etc/ssl/private, /root, /var/cache/apt/archives/partial, /var/cache/ldconfig",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "ssh_keys",
+          "detail": "ssh_keys: 1 unreadable: /root/.ssh",
+          "reason": "permission_denied"
+        },
+        {
+          "check": "sudo_rules",
+          "detail": "sudo is not installed",
+          "reason": "not_available"
+        },
+        {
+          "check": "suid_find",
+          "detail": "suid_find: 4 unreadable: /etc/ssl/private, /root, /var/cache/apt/archives/partial, /var/cache/ldconfig",
+          "reason": "permission_denied"
+        }
+      ],
+      "no_writes": {
+        "expected_changes": [],
+        "method": "filesystem_hash",
+        "status": "passed",
+        "unexpected_changes": []
+      },
+      "planning": {
+        "exact_status": "optimal",
+        "high_only_greedy": [],
+        "breakable_risk": 0,
+        "risk_curve": [
+          {
+            "fix_count": 0,
+            "risk_removed": 0.0,
+            "percent": 0.0
+          }
+        ],
+        "bands": {
+          "high_min": 0.6,
+          "medium_min": 0.3
+        },
+        "path_cutoff": 6
+      },
+      "predicted_all_selected_residual_count": 0,
+      "predicted_automatic_only_residual_count": 0,
+      "expected_pairs": 0,
+      "found_expected_pairs": 0,
+      "unexpected_pairs": 0,
+      "expected_high_pairs": 0,
+      "found_expected_high_pairs": 0,
+      "unexpected_high_pairs": 0,
+      "report_bytes": 450437,
+      "runs_ms": [
+        {
+          "analyze_ms": 2775.8143129976816,
+          "plan_ms": 1155.9990390014718,
+          "voi_ms": 2.7200010008527897,
+          "report_ms": 1142.174562002765,
+          "total_ms": 5076.707915002771
+        },
+        {
+          "analyze_ms": 2097.175830997003,
+          "plan_ms": 1069.259570002032,
+          "voi_ms": 5.596024995611515,
+          "report_ms": 1269.9286339993705,
+          "total_ms": 4441.960059994017
+        },
+        {
+          "analyze_ms": 2337.3926160056726,
+          "plan_ms": 1104.0555090003181,
+          "voi_ms": 5.253302995697595,
+          "report_ms": 1204.5186769973952,
+          "total_ms": 4651.220104999084
+        },
+        {
+          "analyze_ms": 1678.3573189968592,
+          "plan_ms": 975.0616020028247,
+          "voi_ms": 5.779829996754415,
+          "report_ms": 1217.4540080013685,
+          "total_ms": 3876.652758997807
+        },
+        {
+          "analyze_ms": 1616.7005020033685,
+          "plan_ms": 999.7746109947911,
+          "voi_ms": 4.586091999954078,
+          "report_ms": 1319.4850560030318,
+          "total_ms": 3940.5462610011455
+        },
+        {
+          "analyze_ms": 1860.8304359950125,
+          "plan_ms": 971.6585900023347,
+          "voi_ms": 4.68953500239877,
+          "report_ms": 1200.6273699953454,
+          "total_ms": 4037.8059309950913
+        },
+        {
+          "analyze_ms": 2792.776063994097,
+          "plan_ms": 1327.2072800027672,
+          "voi_ms": 15.935426999931224,
+          "report_ms": 1900.891249999404,
+          "total_ms": 6036.8100209961995
+        },
+        {
+          "analyze_ms": 2821.129240997834,
+          "plan_ms": 1979.7262849970139,
+          "voi_ms": 12.075808001100086,
+          "report_ms": 1859.2963190021692,
+          "total_ms": 6672.227652998117
+        },
+        {
+          "analyze_ms": 2238.387262004835,
+          "plan_ms": 1262.1487919968786,
+          "voi_ms": 5.0290720027987845,
+          "report_ms": 1714.0180709975539,
+          "total_ms": 5219.583197002066
+        },
+        {
+          "analyze_ms": 2235.992410001927,
+          "plan_ms": 1338.612198996998,
+          "voi_ms": 6.003089001751505,
+          "report_ms": 1260.3873390035005,
+          "total_ms": 4840.995037004177
+        }
+      ],
+      "timing_summary": {
+        "analyze_ms": {
+          "median": 2237.189836003381,
+          "min": 1616.7005020033685,
+          "max": 2821.129240997834
+        },
+        "plan_ms": {
+          "median": 1130.027274000895,
+          "min": 971.6585900023347,
+          "max": 1979.7262849970139
+        },
+        "voi_ms": {
+          "median": 5.424663995654555,
+          "min": 2.7200010008527897,
+          "max": 15.935426999931224
+        },
+        "report_ms": {
+          "median": 1265.1579865014355,
+          "min": 1142.174562002765,
+          "max": 1900.891249999404
+        },
+        "total_ms": {
+          "median": 4746.10757100163,
+          "min": 3876.652758997807,
+          "max": 6672.227652998117
+        }
+      }
+    }
+  }
+}

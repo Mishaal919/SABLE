@@ -1,6 +1,6 @@
 # Lab targets (Mishaal)
 
-Four targets from developer-guide section 4, each with a `Dockerfile`, an authored
+Four targets from developer-guide section 4, each with a `Dockerfile`, a collected
 `snapshot.json` and an `expected.yaml`.
 
 | Target | SSH port | Planted weakness | SABLE must report |
@@ -25,21 +25,17 @@ weak targets are synthetic lab-only values, never real secrets.
 
 ## Offline use
 
-`snapshot.json` in each target is redacted output of the real collector scanning
-that container (28 November 2026), with the host renamed to `*.example.test`. The integration harness
-(`tests/integration/test_targets.py`) runs these through the analyzer and planner and
-checks them against `expected.yaml` with **no Docker and no SSH**. Recapture them after
-changing a Dockerfile or the collector.
+`snapshot.json` in each target is saved collector output from the lab, with hostnames
+renamed to example.test. The offline integration harness compares its analysis with
+expected.yaml without Docker or SSH. Recollect after changing the target setup and
+review the resulting differences before updating the expected files.
 
-weak1 also has `assessor` / `assessorpass`, which may only read the sudo
-configuration; use it with `--elevated`. weak2's demo configuration is
-`targets/weak2/sable.yaml`. All ports listen on 127.0.0.1 only.
+## Accounts and fixtures
 
-## weak1 note (team coordination)
+weak1 also has `assessor` with password `assessorpass`, which may read the sudo
+configuration for the `--elevated` check. Use `targets/weak2/sable.yaml` to include
+www-data as an entry point for weak2. Lab ports listen on 127.0.0.1 only.
 
-weak1 is modelled faithfully, including `dbadmin`'s account, so the analyzer emits
-the credential-reuse and unknown-sudo chain. Thomas's
-`test_path_explanations_use_recorded_evidence` asserts "no dbadmin" against the
-**synthetic** `tests/fixtures/snapshots/weak1.json`, which is left untouched, so it is
-unaffected. When the real weak1 snapshot becomes the canonical fixture, revisit that
-assertion with the team (see PROGRESS.md / docs/DECISIONS.md item 1).
+The collected weak1 snapshot includes dbadmin for the inferred credential-reuse
+and unknown-sudo chain. The separate synthetic example under tests/fixtures does
+not include that account. Tests intentionally check the evidence in each input.

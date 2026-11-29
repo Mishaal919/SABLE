@@ -20,7 +20,7 @@ An analysis-stage input is first completed by the planner. A complete input is
 rendered unchanged unless configuration overrides request replanning. `plan` always
 replans and writes one results JSON file. Exit 0 means success; 2 means invalid
 input/configuration or a read/write error. These are offline commands; they do not
-pretend to implement the future scan, remediate or rollback commands.
+perform collection or remediation. Those commands have separate CLI handlers.
 
 Use `--config config/scoring.yaml` for YAML settings. `--path-cutoff 4` overrides
 the file. Supply known secrets with repeated `--redact-env ENVIRONMENT_VARIABLE_NAME`;
@@ -140,7 +140,7 @@ these optional producer fields; producer/consumer documentation changed together
 | RE-03 | Schema validation and stable JSON round-trip |
 | RE-04 | Top paths, top three fixes, mode and terminal snapshot test |
 | RE-05 | Optional CIS display test |
-| RE-06 | Shared helper and seeded-secret tests across HTML, JSON and terminal files; future collector/log writers must integrate it |
+| RE-06 | Shared helper and seeded-secret tests across HTML, JSON and terminal files; collector and log writers use the shared redactor |
 | RE-07 | Structural path comparison, removed paths and confidence-change tests |
 | NV-03 | Offline select/clear check; recommended selection equals residual prediction |
 | NV-04 | Unknown-edge superset test and monotone curve reaching all breakable risk |

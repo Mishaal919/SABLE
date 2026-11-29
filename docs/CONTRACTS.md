@@ -1,10 +1,11 @@
-# Shared contracts v1.0 (initial team baseline)
+# Shared contracts v1.0
 
 Thomas confirmed the developer guide's graph, fixes, and reports design as the project scope. The feature list v2 describes
 an incompatible Gemini-based replacement. We have not silently combined the two.
 The project implements these data boundaries, evidence-to-graph analysis (see
-ANALYSIS.md) and offline planning and reporting; SSH scanning is a separate task.
-See DECISIONS.md for scope questions. All fixtures are synthetic, not measured scans.
+ANALYSIS.md), SSH collection, planning and reporting.
+See DECISIONS.md for scope decisions. Examples under tests/fixtures are synthetic.
+The snapshots under targets/ were collected from the lab and have renamed hosts.
 
 ## Pipeline and ownership
 
