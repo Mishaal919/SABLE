@@ -54,3 +54,16 @@ def test_report_embeds_static_svg():
     html = render_html(_results('weak3.json'))
     assert 'Top attack paths' in html
     assert '<svg' in html and 'paths-figure' in html
+
+
+def test_certificate_coverage_is_explained_in_limitations():
+    import json
+    import pathlib
+    from sable.report.html import render_html
+    path = pathlib.Path(__file__).parent / 'fixtures' / 'results' / 'weak3.json'
+    results = json.loads(path.read_text(encoding='utf-8'))
+    results['no_writes'] = {'status': 'passed', 'method': 'filesystem_hash',
+                            'expected_changes': [], 'unexpected_changes': []}
+    page = render_html(results)
+    ending = page.split('<section id="limitations">', 1)[1].split('</section>', 1)[0]
+    assert 'files the scan account can read' in ending

@@ -105,9 +105,22 @@ def binary_entry(kb, command):
     return None
 
 
+def sudo_target_user(runas):
+    """The account a sudo runas list reaches: root when allowed (including ALL).
+
+    Returns None when every listed identity is negated or root is excluded from ALL.
+    """
+    names = [part.strip() for part in str(runas).split(',') if part.strip()]
+    if any(name in ('!root', '!#0') for name in names):
+        return next((n for n in names if n != 'ALL' and not n.startswith('!')), None)
+    if any(name in ('ALL', 'root', '#0') for name in names):
+        return 'root'
+    return next((name for name in names if not name.startswith('!')), None)
+
+
 def _binary_matches(kb, value, spec):
     for item in _values(value):
-        if not isinstance(item, str):
+        if not isinstance(item, str) or item.lstrip().startswith('!'):
             continue
         if spec.get('allow_all') and item.strip() == 'ALL':
             return True
@@ -172,7 +185,13 @@ def _apply_match_rule(builder, rule, records, kb, entries):
             continue
         if 'binary' in rule and not _binary_matches(kb, data.get(rule['binary']['field']), rule['binary']):
             continue
-        target = node_id(_render(rule['target'], data, rule['id']))
+        fields = data
+        if record['type'] == 'sudo_rule':
+            runas = sudo_target_user(data['runas'])
+            if runas is None:
+                continue
+            fields = {**data, 'runas': runas}
+        target = node_id(_render(rule['target'], fields, rule['id']))
         if rule['actors'] == 'entries':
             actors = entries
         else:

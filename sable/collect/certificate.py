@@ -4,7 +4,7 @@ Compares a filesystem fingerprint taken before and after a scan and classifies e
 changed path as expected (a login/audit log that any SSH session touches) or
 unexpected. A certificate only ``passed`` when a real method ran and nothing
 unexpected changed; otherwise it is ``failed`` or, when no fingerprint was taken,
-``not_run`` (the honest default the collector writes today).
+``not_run`` when no comparison was made.
 """
 # Login/audit records and runtime artifacts an ordinary SSH session (with a
 # read-only sudo -n probe) legitimately creates or updates. A scan touching only
@@ -31,7 +31,7 @@ def _is_login_cache(path):
 
 
 def not_run():
-    """The honest default certificate before any fingerprinting is implemented."""
+    """The certificate used when no filesystem comparison was made."""
     return {'status': 'not_run', 'method': 'none', 'expected_changes': [], 'unexpected_changes': []}
 
 
@@ -108,3 +108,20 @@ def certificate_from_hashes(before, after):
     after = after if isinstance(after, dict) else _hash_map(after)
     changed = [path for path in set(before) | set(after) if before.get(path) != after.get(path)]
     return certificate_from_changes(changed, 'filesystem_hash')
+
+
+def _metadata_map(text):
+    return dict(line.split(chr(9), 1) for line in text.splitlines() if chr(9) in line)
+
+
+def fingerprint(runner):
+    """Return ``{path: (digest, metadata)}`` for the target, or None if unavailable.
+
+    Content hashes cover every file the scan account can read; size, change times,
+    mode and owner also cover files it can only list.
+    """
+    digests = _hash_map(runner.run('fs_fingerprint').stdout)
+    metadata = _metadata_map(runner.run('fs_metadata').stdout)
+    if not digests:
+        return None
+    return {path: (digests.get(path, ''), metadata.get(path, '')) for path in set(metadata) | set(digests)}

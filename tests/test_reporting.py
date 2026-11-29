@@ -184,3 +184,32 @@ def test_explanations_are_redacted_and_escaped():
     path_section = html.split('<section id="paths">', 1)[1].split('</section>', 1)[0]
     assert '<img' not in path_section and 'private-value' not in html
     assert '&lt;img' in path_section
+
+
+def _explanations(target):
+    from sable.report.explanations import report_explanations
+    snapshot = json.loads((FIXTURES.parents[1] / f'targets/{target}/snapshot.json').read_text(encoding='utf-8'))
+    from sable.graph.build import analyze
+    results = finalize_results(analyze(snapshot))
+    root = next(p for p in results['paths'] if p['goal'] == 'root')
+    return report_explanations(results)['paths'][root['id']]['steps']
+
+
+def test_inferred_reuse_and_unknown_sudo_are_worded_as_possibilities():
+    steps = _explanations('weak1')
+    assert steps[1].startswith('If the password stored in /var/www/config.php is also used by the dbadmin account')
+    assert 'not verified' in steps[1]
+    assert 'sudo' in steps[2] and 'could not be read' in steps[2]
+    assert 'The graph identifies' not in ' '.join(steps)
+
+
+@pytest.mark.parametrize('rule,path,dst,phrase', [
+    ('writable_cron_config', '/etc/cron.d/demo', 'root', 'modify /etc/cron.d/demo'),
+    ('writable_service_file', '/etc/systemd/system/a.service', 'root', 'modify /etc/systemd/system/a.service'),
+    ('readable_private_key', '/home/bob/.ssh/id_rsa', 'cred:/home/bob/.ssh/id_rsa', 'read the private key /home/bob/.ssh/id_rsa'),
+])
+def test_file_rules_are_explained_from_evidence(rule, path, dst, phrase):
+    from sable.report.explanations import explain_step
+    edge = {'src': 'user:a', 'dst': dst, 'rule': rule, 'evidence_ids': ['ev-1'], 'breakdown': {'strength': 'observed'}}
+    evidence = {'ev-1': {'type': 'file_permission', 'data': {'path': path, 'mode': '664'}}}
+    assert phrase in explain_step(edge, evidence)

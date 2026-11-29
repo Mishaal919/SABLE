@@ -1,6 +1,7 @@
 # SABLE development handoff for AI contributors
 
-Last updated: **24 November 2026** (Asia/Karachi), after Thomas’s remediation completion pass.
+Last updated: **29 November 2026** (Asia/Karachi), after the demo-readiness fixes
+and user manual.
 
 Read this entire file before planning changes. Then follow the reading order below
 and inspect the actual code you will change. This is a maintained handoff, not proof
@@ -8,7 +9,58 @@ that the repository cannot have changed since the last update. Reconcile discrep
 with current code and the user's instructions; do not silently discard their decisions.
 Update this file and README.md after material implementation or status changes.
 
-## Current status: Thomas’s remaining implementation (24 November 2026)
+## Current status: demo-readiness fixes (28 November 2026)
+
+This section supersedes older status claims below. Hamzah asked for the known bugs to
+be fixed so the app can be demonstrated, across all members' areas. The
+`mishaal/collection-and-targets` branch (AG-07 SVG, CVE corrections, POSIX test
+skips) was fast-forwarded into `main` first. Hamzah approved pushing these changes
+to `main` on 29 November 2026. Commits for Hamzah's work are authored by Hamzahrana
+only, without AI co-author lines.
+
+**Bugs fixed, each with a regression test:**
+- Analyzer: sudo rules running as `ALL` (the commonest form) created a `user:ALL`
+  node and **no root path**; negated (`!cmd`) sudo entries counted as escalations.
+- Remediation: the KB's `chmod u-s` / `go-w` fixes and paths with spaces made
+  `sable remediate` fail completely. Removal-only symbolic modes are now accepted,
+  values are shell-quoted, and unscriptable fixes become `recommend_only`.
+- Collector `--elevated`: a refused read was not recorded (unknowns vanished and the
+  host looked clean) and `/etc/sudoers.d` was never read. Group, alias and ALL rules
+  are now parsed; partial reads keep `sudoers_full` in `missing`.
+- Collector coverage: SSH keys, group-writable cron/sudoers/systemd files were not
+  collected; `ss` is absent on every lab image so no service was ever seen (now
+  falls back to /proc/net and process names); `/` appeared as a cron script; systemd
+  timers were ignored; failed or denied commands were not recorded as missing; one
+  unusual file name aborted the scan; access ignored closed parent directories.
+- NV-02: the certificate is now produced by every scan (`--no-certificate` to skip).
+- A password matching an account name or contract word silently rewrote evidence;
+  the scan now stops and explains.
+- CLI: real error reasons; `scan` saves `snapshot.json`; `analyze --snapshot`;
+  `--apply`/`rollback` refuse clearly off POSIX; next best check shown in terminal
+  and named in the report; inferred reuse and unknown sudo are worded as such.
+- Lab: ports bound to 127.0.0.1; weak1 gains the `assessor` account (may only read
+  sudoers) for the elevated demo; `targets/weak2/sable.yaml`; target snapshots are
+  now **real collector output** from these containers (host renamed to
+  `*.example.test`).
+
+**Verification:** Windows Python 3.13: 381 passed, 10 skipped. Linux containers,
+Python 3.10 and 3.12: 385 passed, 6 skipped each. Live lab scans, planted
+probes, script apply/rollback, `--apply --rescan`, certificate pass and fail,
+live-versus-snapshot byte equality, key and password login, a clean-copy rehearsal of
+docs/DEMO.md and offline browser checks all succeeded. No remote CI result.
+
+**Known limits:** see docs/DEMO.md section 5. Outstanding: peer review, older CVE
+entries, and the README handoff removal once the team accepts completion.
+
+**User manual (29 November 2026):** `docs/SABLE_User_Manual.pdf` is a four-page
+command sheet: setup and 20 feature tests with expected results. Source is
+`docs/manual/` (`manual.html`, `manual.css`); `docs/manual/build.py` rebuilds the
+PDF and needs `playwright`, which SABLE itself does not use. Commands and expected
+results were checked on a temporary copy of the lab; the final printed sequence was
+not replayed in one pass, and `docker exec -it` was emulated with a pseudo-terminal.
+Update the manual when commands or output change.
+
+## Previous status: Thomas’s remaining implementation (24 November 2026)
 
 This section supersedes older status claims below. The 18 November live results
 are historical records, not evidence that the current changes passed live tests.

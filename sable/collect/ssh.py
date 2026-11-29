@@ -63,6 +63,15 @@ def connect(host, user, *, port=22, key_path=None, password=None,
     return client
 
 
+def session_errors():
+    """Exception types that mean an open SSH session broke."""
+    try:
+        paramiko = _import_paramiko()
+    except SSHConnectionError:  # pragma: no cover - only without the app extra
+        return (EOFError, ConnectionError)
+    return (paramiko.SSHException, EOFError, ConnectionError)
+
+
 def close(client):
     """Close a client, ignoring errors (best-effort cleanup)."""
     try:

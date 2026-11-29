@@ -52,6 +52,30 @@ The product `sable scan` / `sable analyze --snapshot` subcommands (which also an
 plan and report) are wired in `sable/cli.py` by Thomas; they call `collect_snapshot`
 here, then `analyze` → `finalize_results` → `compute_voi` → `write_report`.
 
+## Completeness rules (28 November 2026)
+
+- A command that is absent, refused, partly unreadable or timed out adds a `missing`
+  entry (`not_available`, `permission_denied`, `command_failed`, `timeout`), with the
+  unreadable paths in `detail`. Names the allow-list cannot pass are `unsupported`.
+- `--elevated` reads `/etc/sudoers` and `/etc/sudoers.d` with `sudo -n`. Any refused
+  read keeps `sudoers_full` missing so the analyzer keeps the unknown. Groups,
+  aliases and `ALL` are expanded. A minimal sudo grant for the scan account:
+  `/usr/bin/cat /etc/sudoers, /usr/bin/grep -r -H . /etc/sudoers.d`.
+- `sudo` not installed is `sudo_rules: not_available` and creates no unknown.
+- `readable_by` / `writable_by` also require search permission on parent directories.
+- Without `ss`, listening sockets come from `/proc/net`; process names inferred from a
+  well-known port plus a running process are strength `inferred`.
+- A password or redaction value contained in an account name, group, distribution or
+  contract word stops the scan instead of rewriting evidence.
+
+## No-writes certificate
+
+`collect_certified` fingerprints before and after collection: SHA-256 of readable
+files and size/mtime/ctime/mode/owner of listable files on the root filesystem
+(`/proc`, `/sys`, `/dev` excluded). Login records are expected changes. Unreadable
+directories and other mounts are not covered, and unrelated activity on a busy host
+is reported as a change. `--no-certificate` records `not_run`.
+
 ## Evidence contract produced
 
 Evidence types and their canonical `source_cmd` tags, all matching
@@ -103,7 +127,7 @@ model an unknown escalation for interactive accounts (the weak1 chain).
 | TE-02 Hardened target | `targets/hardened` + harness (zero root/High) | offline ✅; build ⏳ Docker |
 | TE-03 Integration harness | `test_targets.py` incl. break-a-rule meta-check | offline ✅ |
 | TE-04 One-command up/reset | `docker-compose.yml`, `make targets-up/reset` | authored ⏳ Docker |
-| NV-02 No-writes certificate | `test_collect_certificate.py`: pass, flagged write, hashes | logic ✅; live diff ⏳ Docker |
+| NV-02 No-writes certificate | `test_collect_certificate.py`, `test_collect_coverage.py`; live pass and flagged write | ✅ |
 | NF-01 Non-destructive | guaranteed by EC-02, shown by NV-02 | ✅ (logic) |
 | NF-03 Compatibility | Python 3.10+ code; run suite on 3.10/3.12 | ⏳ CI |
 

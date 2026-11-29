@@ -1,0 +1,18 @@
+@page {
+  size: A4;
+  margin: 12mm 14mm 13mm 14mm;
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #6b7c88; }
+}
+:root { --ink: #192c3c; --accent: #14685b; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; color: var(--ink); font: 9.4pt/1.4 "Segoe UI", Arial, sans-serif; }
+p { margin: 0 0 4pt; }
+h1 { font-size: 17pt; line-height: 1.2; margin: 0 0 5pt; }
+h2 { font-size: 12.5pt; margin: 11pt 0 5pt; padding-bottom: 2pt; border-bottom: 2pt solid var(--accent); break-after: avoid; }
+h3 { font-size: 10pt; margin: 7pt 0 3pt; color: var(--accent); break-after: avoid; }
+.lead { color: #526473; }
+code { font-family: Consolas, "Courier New", monospace; font-size: .93em; background: #eef2f5; border-radius: 2pt; padding: 0 2pt; overflow-wrap: break-word; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 7.8pt; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 4pt; padding: 5pt 8pt; border-radius: 3pt; background: #132b38; color: #eef7f6; break-inside: avoid; }
+.expect { border-left: 3pt solid #3c9a5f; background: #eaf6ee; padding: 3pt 8pt; break-before: avoid; break-inside: avoid; }
+.expect::before { content: "Expect: "; font-weight: 700; color: #256b40; }

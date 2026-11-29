@@ -76,3 +76,17 @@ def normalise_mode(mode):
     if len(mode) > 4:
         mode = mode[-4:]
     return mode or '0'
+
+
+def traversers(mode, owner, group, account_names, members):
+    """Account names allowed to enter a directory (the applicable execute bit)."""
+    try:
+        bits = int(str(mode), 8)
+    except ValueError:
+        return {'root'}
+    allowed = {'root'}
+    for name in set(account_names) | {owner}:
+        needed = 0o100 if name == owner else 0o010 if name in members.get(group, set()) else 0o001
+        if bits & needed:
+            allowed.add(name)
+    return allowed

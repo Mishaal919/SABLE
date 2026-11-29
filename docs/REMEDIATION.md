@@ -21,6 +21,11 @@ and an `execution` tag the planner set: `script_and_apply` for chmod/chown, else
 3. `apply.apply_fixes` records original state to `state.json` after confirmation and **before mutation**, then runs parsed operations through a runner (`LocalRunner` = argument-list
    subprocess, no shell). `rollback.rollback` restores from `state.json`.
 
+Accepted modes are octal, or symbolic **removals** only (`u-s`, `go-w`); grants are
+refused. Catalogue values are shell-quoted, so paths with spaces work. A fix whose
+command cannot be validated (for example a path containing parentheses) is planned as
+`recommend_only`. `--apply` and `rollback` need a POSIX host and say so elsewhere.
+
 ## Pipeline
 
 `analyze <snapshot>` and `scan user@host` run: (collect →) `analyze` →

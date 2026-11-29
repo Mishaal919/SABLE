@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from analysis_helpers import FIXTURES, account, capability, credential, fixture_snapshot, package, perm, service, snapshot, strength, suid
+from analysis_helpers import FIXTURES, account, capability, credential, fixture_snapshot, package, perm, service, snapshot, strength, sudo, suid
 from sable.contracts.validation import ContractError, dumps, validate
 from sable.graph.build import GraphBuilder, analyze, build_graph
 from sable.graph.paths import band, enumerate_paths
@@ -201,3 +201,24 @@ def test_build_graph_does_not_mutate_snapshot():
     build_graph(snap)
     analyze(snap)
     assert dumps(snap) == before
+
+
+# Sudo "ALL" runas ------------------------------------------------------------
+
+@pytest.mark.parametrize('runas', ['ALL', 'root', 'ALL, !bin', 'bin, root'])
+@pytest.mark.parametrize('nopasswd', [True, False])
+def test_sudo_rule_that_can_run_as_root_reaches_root(runas, nopasswd):
+    """The commonest rule, (ALL : ALL) ALL, is parsed with runas 'ALL' and must reach root."""
+    results = analyze(snapshot(sudo(commands=['ALL'], nopasswd=nopasswd, runas=runas)))
+    assert [(p['entry'], p['goal']) for p in results['paths']] == [('user:auditor', 'root')]
+    assert 'user:ALL' not in {n['id'] for n in results['graph']['nodes']}
+
+
+def test_sudo_rule_for_another_account_does_not_reach_root():
+    results = analyze(snapshot(sudo(commands=['/usr/bin/find'], runas='backup')))
+    assert not any(p['goal'] == 'root' for p in results['paths'])
+
+
+def test_negated_sudo_command_is_not_an_escalation():
+    results = analyze(snapshot(sudo(commands=['/usr/bin/id', '!/usr/bin/find'])))
+    assert results['paths'] == []

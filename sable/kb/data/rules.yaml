@@ -185,10 +185,10 @@ rules:
 
   - id: writable_cron_config
     kind: match
-    description: System crontab writable by a non-root account
+    description: System crontab or periodic cron script writable by a non-root account
     evidence_type: file_permission
     when:
-      - {field: path, op: glob, value: [/etc/crontab, "/etc/cron.d/*"]}
+      - {field: path, op: glob, value: [/etc/crontab, "/etc/cron.d/*", "/etc/cron.hourly/*", "/etc/cron.daily/*", "/etc/cron.weekly/*", "/etc/cron.monthly/*"]}
     actors: {field: writable_by}
     target: root
     base: 0.9

@@ -6,6 +6,8 @@ from jsonschema import Draft202012Validator
 from sable.contracts.validation import ContractError, load_schema, validate
 from sable.fix.exact import exact_fixes
 from sable.fix.paths import band, enumerate_paths, goal_scores, residual_risk
+from sable.remediate.errors import UnsafeFix
+from sable.remediate.operations import parse_operations
 
 
 def _config(config):
@@ -45,6 +47,17 @@ def _validate_graph_paths(graph, paths):
             raise ContractError('Path goal or confidence does not match its edges')
 
 
+def _scriptable(item):
+    """Only chmod/chown commands that remediation can validate may be automated."""
+    if item['type'] not in ('chmod', 'chown'):
+        return False
+    try:
+        parse_operations(item['command'])
+    except UnsafeFix:
+        return False
+    return True
+
+
 def build_candidates(graph, evidence, templates):
     """Instantiate per-rule templates using one evidence record's data per edge.
 
@@ -53,6 +66,7 @@ def build_candidates(graph, evidence, templates):
     material only. Equal rendered fixes merge their edge mappings.
     """
     import hashlib
+    import shlex
     records = {e['id']: e for e in evidence}
     merged = {}
     for edge in sorted(graph['edges'], key=lambda e: e['id']):
@@ -70,13 +84,17 @@ def build_candidates(graph, evidence, templates):
                 for _, key, spec, conversion in Formatter().parse(value):
                     if key is not None and (not key.isidentifier() or spec or conversion):
                         raise ContractError('Fix templates allow simple named placeholders only')
+                values = context
+                if field != 'description' and template['type'] in ('chmod', 'chown', 'capability'):
+                    # Shell-quote evidence values so paths with spaces stay one argument.
+                    values = {k: shlex.quote(v) if isinstance(v, str) else v for k, v in context.items()}
                 try:
-                    return value.format_map(context)
+                    return value.format_map(values)
                 except KeyError as exc:
                     raise ContractError('Fix template requires unavailable evidence data') from exc
             item = {key: render(key) for key in ('description', 'command', 'rollback')}
             item['type'] = template['type']
-            item['execution'] = 'script_and_apply' if item['type'] in ('chmod', 'chown') else 'recommend_only'
+            item['execution'] = 'script_and_apply' if _scriptable(item) else 'recommend_only'
             key = tuple(item[k] for k in ('type', 'command', 'rollback', 'description'))
             if key not in merged:
                 merged[key] = {**item, 'id': 'f-' + hashlib.sha256(repr(key).encode()).hexdigest()[:16], 'breaks_edges': []}

@@ -68,8 +68,10 @@ def _full_pipeline(snapshot, config, output, secrets):
 
 
 def _handle_analyze(args):
+    if (args.file is None) == (args.snapshot is None):
+        raise ContractError('analyze needs one snapshot: analyze FILE or analyze --snapshot FILE')
     config = _apply_overrides(_load_config(args.config), args.path_cutoff)
-    snapshot = json.loads(args.snapshot.read_text(encoding='utf-8'))
+    snapshot = json.loads((args.file or args.snapshot).read_text(encoding='utf-8'))
     _full_pipeline(snapshot, config, args.output, _secrets(args.redact_env))
     return 0
 
@@ -92,6 +94,10 @@ def _handle_scan(args):
         password = getpass.getpass('SSH password: ')
         if password:
             secrets.append(password)
+    args.secrets = tuple(secrets)  # so error messages can be redacted
+    scan_settings = config.get('scan', {})
+    elevated = args.elevated if args.elevated is not None else bool(scan_settings.get('elevated'))
+    certificate = args.certificate if args.certificate is not None else bool(scan_settings.get('certificate', True))
     snapshot = collect_snapshot(
         host, user,
         port=args.port if args.port is not None else ssh_config.get('port', 22),
@@ -99,9 +105,14 @@ def _handle_scan(args):
         password=password,
         accept_new_host_key=args.accept_new_host_key if args.accept_new_host_key is not None else bool(ssh_config.get('accept_new_host_key')),
         timeout=ssh_config.get('command_timeout_seconds', 30),
-        config={**config.get('scan', {}), 'elevated': args.elevated if args.elevated is not None else bool(config.get('scan', {}).get('elevated'))},
+        config={**scan_settings, 'elevated': elevated, 'certificate': certificate},
         audit_path=args.audit_log, assume_yes=args.yes, secrets=tuple(secrets),
     )
+    from sable.redaction import redact
+    args.output.mkdir(parents=True, exist_ok=True)
+    # EC-13: keep the redacted evidence so the scan can be re-analysed offline.
+    snapshot = redact(snapshot, tuple(secrets))
+    (args.output / 'snapshot.json').write_text(dumps(snapshot), encoding='utf-8')
     _full_pipeline(snapshot, config, args.output, tuple(secrets))
     return 0
 
@@ -206,7 +217,8 @@ def _build_parser():
     validate_cmd.add_argument('--snapshot', type=Path)
 
     analyze_cmd = sub.add_parser('analyze', help='Analyse a snapshot and write a full report (no SSH)')
-    analyze_cmd.add_argument('snapshot', type=Path, help='Validated snapshot JSON')
+    analyze_cmd.add_argument('file', type=Path, nargs='?', help='Validated snapshot JSON')
+    analyze_cmd.add_argument('--snapshot', type=Path, help='Snapshot JSON (same as the positional argument)')
     analyze_cmd.add_argument('--config', type=Path)
     analyze_cmd.add_argument('--path-cutoff', type=int)
     analyze_cmd.add_argument('--output', type=Path, default=Path('output'))
@@ -219,6 +231,8 @@ def _build_parser():
     scan_cmd.add_argument('--password-env', metavar='NAME', help='env var holding the SSH password')
     scan_cmd.add_argument('--accept-new-host-key', action=argparse.BooleanOptionalAction, default=None)
     scan_cmd.add_argument('--elevated', action=argparse.BooleanOptionalAction, default=None)
+    scan_cmd.add_argument('--certificate', action=argparse.BooleanOptionalAction, default=None,
+                          help='fingerprint the filesystem before and after the scan (default on)')
     scan_cmd.add_argument('--yes', action='store_true', help='skip the authorisation prompt (CI)')
     scan_cmd.add_argument('--config', type=Path)
     scan_cmd.add_argument('--path-cutoff', type=int)
@@ -280,8 +294,9 @@ def main(argv=None):
         parser.exit(2, 'Invalid YAML configuration.\n')
     except (ValueError, TypeError, KeyError):
         parser.exit(2, 'Invalid planning data or configuration.\n')
-    except _collector_errors():
-        parser.exit(2, 'Collection or remediation failed.\n')
+    except _collector_errors() as error:
+        from sable.redaction import redact
+        parser.exit(2, f'Error: {redact(str(error), getattr(args, "secrets", ()))}\n')
 
 
 def _collector_errors():

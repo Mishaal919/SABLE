@@ -76,6 +76,8 @@ therefore not needed; the graph stays in the contract's JSON form.
      `unknown`-strength edge to root with an `unknown_id`. The unknown's
      `resolving_check` is `sudoers_full` (elevated mode). A missing check alone
      creates nothing: a user-account evidence record is required.
+   A sudo rule reaches root when its runas list is `root` or includes `ALL` without
+   `!root`; negated commands are ignored.
 4. **Evidence (AG-05):** every edge cites the evidence that created it; an edge with
    no or unresolved evidence raises `ContractError`.
 5. **Pruning:** only nodes reachable from the entries are kept, plus root,

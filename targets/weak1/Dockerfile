@@ -20,5 +20,12 @@ RUN useradd -m -s /bin/bash dbadmin && echo 'dbadmin:dbadminpass' | chpasswd \
  && chown root:root /var/www/config.php \
  && chmod 644 /var/www/config.php
 
+# Second scan account for the --elevated demonstration (EC-15 / NV-01): it may read
+# the sudo configuration and nothing else. A system UID keeps it out of the planted
+# attack chain when the target is scanned as auditor.
+RUN useradd -r -m -s /bin/bash assessor && echo 'assessor:assessorpass' | chpasswd \
+ && echo 'assessor ALL=(root) NOPASSWD: /usr/bin/cat /etc/sudoers, /usr/bin/grep -r -H . /etc/sudoers.d' > /etc/sudoers.d/assessor \
+ && chmod 440 /etc/sudoers.d/assessor
+
 EXPOSE 22 80
 CMD ["/bin/sh", "-c", "service apache2 start >/dev/null 2>&1; exec /usr/sbin/sshd -D -e"]

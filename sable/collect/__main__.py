@@ -31,6 +31,8 @@ def main(argv=None):
                         help='trust an unknown host key on first use')
     parser.add_argument('--elevated', action='store_true',
                         help='add allow-listed sudo -n commands (reads full sudoers)')
+    parser.add_argument('--no-certificate', dest='certificate', action='store_false',
+                        help='skip the before/after filesystem fingerprints (NV-02)')
     parser.add_argument('--timeout', type=int, default=30)
     parser.add_argument('--audit-log', default='audit.log')
     parser.add_argument('--output', type=Path, default=Path('snapshot.json'))
@@ -57,7 +59,7 @@ def main(argv=None):
         snapshot = collect_snapshot(
             host, user, port=args.port, key_path=args.key_path, password=password,
             accept_new_host_key=args.accept_new_host_key, timeout=args.timeout,
-            config={'elevated': args.elevated}, audit_path=args.audit_log,
+            config={'elevated': args.elevated, 'certificate': args.certificate}, audit_path=args.audit_log,
             assume_yes=args.yes, secrets=tuple(secrets),
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)

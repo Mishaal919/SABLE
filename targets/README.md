@@ -25,12 +25,15 @@ weak targets are synthetic lab-only values, never real secrets.
 
 ## Offline use
 
-`snapshot.json` in each target is an authored stand-in representing the read-only
-collector's output for that host. The integration harness
+`snapshot.json` in each target is redacted output of the real collector scanning
+that container (28 November 2026), with the host renamed to `*.example.test`. The integration harness
 (`tests/integration/test_targets.py`) runs these through the analyzer and planner and
-checks them against `expected.yaml` with **no Docker and no SSH**. When the live lab
-is brought up, replace each stand-in with a freshly collected, validated snapshot and
-confirm the analyzer output is unchanged.
+checks them against `expected.yaml` with **no Docker and no SSH**. Recapture them after
+changing a Dockerfile or the collector.
+
+weak1 also has `assessor` / `assessorpass`, which may only read the sudo
+configuration; use it with `--elevated`. weak2's demo configuration is
+`targets/weak2/sable.yaml`. All ports listen on 127.0.0.1 only.
 
 ## weak1 note (team coordination)
 

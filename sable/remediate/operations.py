@@ -5,7 +5,9 @@ import shlex
 
 from sable.remediate.errors import UnsafeFix
 
-_MODE = re.compile(r'[0-7]{3,4}')
+# Octal modes, or a symbolic mode that only removes permissions (u-s, go-w).
+# Symbolic grants (+, =) are refused so a results file can never loosen access.
+_MODE = re.compile(r'[0-7]{3,4}|[ugo]{1,3}-[rwxst]{1,4}')
 _OWNER = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]*(?::[A-Za-z0-9_][A-Za-z0-9_.-]*)?')
 # A deliberately small filename grammar shared by scripts, apply and rollback.
 _PATH = re.compile(r'/[A-Za-z0-9_./ @%+=,:~-]+')

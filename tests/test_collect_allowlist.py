@@ -105,7 +105,7 @@ def test_every_command_renders():
     Guards against literal braces (e.g. dpkg ${Package}) being misread as format
     fields. Commands with placeholders get sample arguments.
     """
-    sample = {'paths': ['/etc/shadow'], 'path': '/etc/passwd'}
+    sample = {'paths': ['/etc/shadow'], 'path': '/etc/passwd', 'unit': 'backup.service'}
     for command_id in ALLOWLIST:
         needed = {n for _, n, _, _ in string.Formatter().parse(ALLOWLIST[command_id]) if n}
         render(command_id, {k: sample[k] for k in needed})

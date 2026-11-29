@@ -1,0 +1,4 @@
+# Demo config for weak2: the planted cron path starts at www-data (AG-02).
+scan:
+  extra_entry_points:
+    - www-data

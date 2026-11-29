@@ -113,3 +113,67 @@ def test_scan_false_flags_override_automatic_config(tmp_path, monkeypatch):
     assert main(['scan', 'auditor@host.example', '--password-env', 'TEST_PASSWORD',
                  '--no-elevated', '--no-accept-new-host-key', '--port', '2223',
                  '--output', str(tmp_path / 'report')]) == 0
+
+
+# --- demo readiness ----------------------------------------------------------
+
+def _scan_with(monkeypatch, tmp_path, collect, *extra):
+    monkeypatch.setattr(sable.collect, 'collect_snapshot', collect)
+    monkeypatch.setenv('TEST_PASSWORD', 'pw-test-1')
+    return main(['scan', 'auditor@host.example', '--password-env', 'TEST_PASSWORD', '--yes',
+                 '--output', str(tmp_path / 'report'), *extra])
+
+
+def _weak1(*_args, **_kwargs):
+    return json.loads((TARGETS / 'weak1' / 'snapshot.json').read_text(encoding='utf-8'))
+
+
+def test_scan_saves_a_snapshot_that_reanalyses_byte_identically(tmp_path, monkeypatch):
+    assert _scan_with(monkeypatch, tmp_path, _weak1) == 0
+    snapshot = tmp_path / 'report' / 'snapshot.json'
+    again = tmp_path / 'again'
+    assert main(['analyze', '--snapshot', str(snapshot), '--output', str(again)]) == 0
+    assert (again / 'results.json').read_bytes() == (tmp_path / 'report' / 'results.json').read_bytes()
+
+
+@pytest.mark.parametrize('argv', [[], ['a.json', '--snapshot', 'b.json']])
+def test_analyze_needs_exactly_one_snapshot(argv):
+    assert _exit_code(['analyze', *argv]) == 2
+
+
+@pytest.mark.parametrize('flags,expected', [([], True), (['--no-certificate'], False), (['--certificate'], True)])
+def test_scan_certificate_flag(tmp_path, monkeypatch, flags, expected):
+    def collect(host, user, **kwargs):
+        assert kwargs['config']['certificate'] is expected
+        return _weak1()
+    assert _scan_with(monkeypatch, tmp_path, collect, *flags) == 0
+
+
+@pytest.mark.parametrize('error', ['AuthenticationError', 'HostKeyError', 'NotAuthorised', 'SSHConnectionError'])
+def test_scan_errors_say_what_went_wrong(tmp_path, monkeypatch, capsys, error):
+    import sable.collect.errors as errors
+
+    def collect(host, user, **kwargs):
+        raise getattr(errors, error)(f'specific reason with {kwargs["password"]}')
+    monkeypatch.setattr(sable.collect, 'collect_snapshot', collect)
+    monkeypatch.setenv('TEST_PASSWORD', 'pw-test-1')
+    code = _exit_code(['scan', 'auditor@host.example', '--password-env', 'TEST_PASSWORD', '--yes',
+                       '--output', str(tmp_path)])
+    message = capsys.readouterr().err
+    assert code == 2 and 'specific reason' in message and 'pw-test-1' not in message
+
+
+def test_report_and_terminal_name_the_next_best_check(tmp_path, capsys):
+    assert main(['analyze', str(TARGETS / 'weak1' / 'snapshot.json'), '--output', str(tmp_path)]) == 0
+    assert 'Next best check: sudoers_full' in capsys.readouterr().out
+    page = (tmp_path / 'report.html').read_text(encoding='utf-8')
+    section = page.split('<section id="next-check">', 1)[1].split('</section>', 1)[0]
+    assert 'sudoers_full' in section.split('value', 1)[0]
+
+
+def test_local_apply_is_refused_clearly_off_posix(monkeypatch):
+    from sable.remediate import runner as runner_module
+    from sable.remediate.errors import RemediationError
+    monkeypatch.setattr(runner_module, 'POSIX', False)
+    with pytest.raises(RemediationError, match='Linux'):
+        runner_module.LocalRunner().stat('/etc/shadow')

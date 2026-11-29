@@ -38,31 +38,48 @@ ALLOWLIST = {
     'user_accounts': 'getent passwd',
     'groups': 'getent group',
     # --- privilege-relevant filesystem state ------------------------------------
-    'suid_find': "find / -xdev \\( -perm -4000 -o -perm -2000 \\) -type f -printf '%m\\t%u\\t%g\\t%p\\n' 2>/dev/null",
+    # find keeps stderr so unreadable directories are reported as missing (EC-04).
+    'suid_find': "LC_ALL=C find / -xdev \\( -perm -4000 -o -perm -2000 \\) -type f -printf '%m\\t%u\\t%g\\t%p\\n'",
     'sensitive_permissions': "stat --printf='%a\\t%U\\t%G\\t%n\\n' /etc/shadow /etc/gshadow /etc/passwd /etc/group /etc/sudoers /root 2>/dev/null",
-    'world_writable': "find / -xdev -type f -perm -0002 -not -path '/proc/*' -not -path '/sys/*' -not -path '/dev/*' -not -path '/tmp/*' -printf '%m\\t%u\\t%g\\t%p\\n' 2>/dev/null",
-    'file_capabilities': 'getcap -r / 2>/dev/null',
+    'world_writable': "LC_ALL=C find / -xdev -type f -perm -0002 -not -path '/proc/*' -not -path '/sys/*' -not -path '/dev/*' -not -path '/tmp/*' -printf '%m\\t%u\\t%g\\t%p\\n'",
+    # Group- or other-writable cron, sudoers and systemd configuration files.
+    'config_permissions': "find /etc/crontab /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/sudoers /etc/sudoers.d /etc/systemd/system /lib/systemd/system /usr/lib/systemd/system -maxdepth 2 -type f -perm /022 -printf '%m\\t%u\\t%g\\t%p\\n' 2>/dev/null",
+    # SSH key files: names and permissions only; key contents are never read.
+    'ssh_keys': "LC_ALL=C find /root/.ssh /home -maxdepth 3 -type f -path '*/.ssh/*' -printf '%m\\t%u\\t%g\\t%p\\n'",
+    'file_capabilities': 'PATH="$PATH:/usr/sbin:/sbin" getcap -r / 2>/dev/null',
     'stat_paths': "stat --printf='%a\\t%U\\t%G\\t%n\\n' {paths} 2>/dev/null",
+    # Regular files only (symlinks followed): resolves cron and timer scripts.
+    'file_stat': "find -L {paths} -maxdepth 0 -type f -printf '%m\\t%u\\t%g\\t%p\\n' 2>/dev/null",
     # --- sudo -------------------------------------------------------------------
-    'sudo_rules': 'sudo -n -l 2>/dev/null',
-    'sudoers_full': 'sudo -n cat /etc/sudoers 2>/dev/null',
+    # stderr is kept so a refused read is distinguishable from an empty result.
+    'sudo_rules': 'sudo -n -l',
+    'sudoers_full': 'sudo -n cat /etc/sudoers',
+    'sudoers_dropins': 'sudo -n grep -r -H . /etc/sudoers.d',
     # --- scheduled jobs ---------------------------------------------------------
     'scheduled_jobs': "cat /etc/crontab 2>/dev/null; echo '##SABLE##'; for f in /etc/cron.d/*; do echo \"#file $f\"; cat \"$f\"; done 2>/dev/null; echo '##SABLE##'; crontab -l 2>/dev/null; echo '##SABLE##'; systemctl list-timers --all --no-legend 2>/dev/null",
+    'timer_show': 'systemctl show -p User -p ExecStart {unit} 2>/dev/null',
     # --- services ---------------------------------------------------------------
     'services': "ss -tulpnH 2>/dev/null; echo '##SABLE##'; systemctl list-units --type=service --state=running --no-legend --no-pager 2>/dev/null",
+    'services_elevated': 'sudo -n ss -tulpnH 2>/dev/null',
+    # Fallbacks for hosts without iproute2: kernel socket tables and process names.
+    'proc_net': 'for f in /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6; do echo "#file $f"; cat "$f"; done 2>/dev/null',
+    'process_list': 'ps -eo comm= 2>/dev/null',
     'package_of_file': 'dpkg-query -S {path} 2>/dev/null',
     # --- credentials ------------------------------------------------------------
-    # Scope to application directories where app credentials live; a broad /etc scan
-    # floods on system config comments (openssl.cnf, nsswitch) with no real secrets.
-    # /etc is scanned only for .env-style application environment files.
-    'credential_find': "find /var/www /opt /srv /home -maxdepth 6 -type f \\( -name '*.php' -o -name '*.env' -o -name '.env' -o -name '*.conf' -o -name '*.cnf' -o -name '*.ini' -o -name '*.yaml' -o -name '*.yml' -o -name '*.json' -o -name '*.properties' \\) -size -1048576 2>/dev/null; find /etc -maxdepth 2 -type f \\( -name '*.env' -o -name '.env' \\) -size -1048576 2>/dev/null",
+    # Application directories, .env files and top-level /etc/*.conf, size-capped.
+    'credential_find': "find /var/www /opt /srv /home -maxdepth 6 -type f \\( -name '*.php' -o -name '*.env' -o -name '.env' -o -name '*.conf' -o -name '*.cnf' -o -name '*.ini' -o -name '*.yaml' -o -name '*.yml' -o -name '*.json' -o -name '*.properties' \\) -size -1048576c 2>/dev/null; find /etc -maxdepth 2 -type f \\( -name '*.env' -o -name '.env' \\) -size -1048576c 2>/dev/null; find /etc -maxdepth 1 -type f -name '*.conf' -size -1048576c 2>/dev/null",
     'read_file': 'head -c 1048576 {path} 2>/dev/null',
     # --- accounts and ssh -------------------------------------------------------
     'ssh_effective_config': 'sshd -T 2>/dev/null',
     'ssh_config_file': 'cat /etc/ssh/sshd_config 2>/dev/null',
     # --- no-writes fingerprint (NV-02) ------------------------------------------
     'fs_fingerprint': "find / -xdev -type f -not -path '/proc/*' -not -path '/sys/*' -not -path '/dev/*' -printf '%p\\n' 2>/dev/null | sort | xargs -r -d '\\n' sha256sum 2>/dev/null",
+    # Size, change times, mode and owner also cover files the account cannot read.
+    'fs_metadata': "find / -xdev \\( -type f -o -type l \\) -not -path '/proc/*' -not -path '/sys/*' -not -path '/dev/*' -printf '%p\\t%s\\t%T@\\t%C@\\t%m\\t%u\\t%g\\n' 2>/dev/null",
 }
+
+# Whole-filesystem fingerprints take far longer than an evidence command.
+MINIMUM_TIMEOUTS = {'fs_fingerprint': 600, 'fs_metadata': 600}
 
 # Command IDs allowed to appear as an evidence `source_cmd` (CONTRACTS.md).
 CANONICAL_SOURCES = frozenset({
@@ -70,6 +87,11 @@ CANONICAL_SOURCES = frozenset({
     'scheduled_jobs', 'services', 'file_capabilities', 'credential_scan', 'user_accounts',
     'ssh_settings', 'installed_packages',
 })
+
+
+def is_safe_argument(value):
+    """True when a value can be passed into a command template."""
+    return bool(_SAFE_VALUE.match(str(value)))
 
 
 def _quote(value):
@@ -132,9 +154,10 @@ class CommandRunner:
 
     def run(self, command_id, **params):
         command = render(command_id, params)
+        timeout = max(self.timeout, MINIMUM_TIMEOUTS.get(command_id, 0))
         start = time.monotonic()
         try:
-            _stdin, stdout, stderr = self.client.exec_command(command, timeout=self.timeout)
+            _stdin, stdout, stderr = self.client.exec_command(command, timeout=timeout)
             out = stdout.read()
             err = stderr.read()
             exit_status = stdout.channel.recv_exit_status()

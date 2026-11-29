@@ -18,6 +18,10 @@ def terminal_summary(results, secrets=()):
         lines.append(f"{cell(f['id'], 20)} {f['risk_removed']:<14.3f} {cell(f['command'], 70).rstrip()}")
     if not r['fixes']:
         lines.append('No fix selected.')
+    checks = {u['id']: u['resolving_check'] for u in r['unknowns']}
+    if r['voi']:
+        best = r['voi'][0]
+        lines.append(f"Next best check: {checks[best['unknown']]} (value {best['value']:.3f})")
     lines += [f"Residual paths: {len(r['residual']['paths'])}; missing checks: {len(r['missing'])}",
               f"No-writes certificate: {r['no_writes']['status']}",
               'Predictions only; fixes have not been applied.']

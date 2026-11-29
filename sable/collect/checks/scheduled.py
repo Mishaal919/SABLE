@@ -9,7 +9,8 @@ _INTERPRETERS = {'sh', 'bash', 'dash', 'python', 'python3', 'perl', 'ruby', 'php
 
 def _script_path(command):
     """Pick the script path from a cron command, skipping an interpreter prefix."""
-    tokens = [t for t in command.split() if t.startswith('/')]
+    tokens = [t.rstrip(';&|)') for t in command.split() if t.startswith('/')]
+    tokens = [t for t in tokens if t and t != '/']
     for token in tokens:
         if posixpath.basename(token) not in _INTERPRETERS:
             return token
@@ -30,7 +31,8 @@ def parse_cron(output, scan_user):
 
     Returns a list of ``{scheduler, run_as, script_path}`` dicts. System crontabs
     (/etc/crontab, /etc/cron.d) carry a user field; a user crontab runs as the scan
-    user. systemd timers are not resolved to a script here (left as future work).
+    user. systemd timers are resolved by :func:`parse_timer_units` and
+    :func:`parse_unit_exec`.
     """
     sections = output.split(MARKER)
     system = (sections[0] if sections else '') + '\n' + (sections[1] if len(sections) > 1 else '')
@@ -62,12 +64,26 @@ def parse_cron(output, scan_user):
     return list(jobs.values())
 
 
+def parse_timer_units(output):
+    """Service units activated by ``systemctl list-timers`` entries."""
+    return sorted({token for line in output.splitlines() if '.timer' in line
+                   for token in line.split() if token.endswith('.service')})
+
+
+def parse_unit_exec(output):
+    """``(run_as, script_path)`` from ``systemctl show -p User -p ExecStart``."""
+    values = dict(line.split('=', 1) for line in output.splitlines() if '=' in line)
+    argv = values.get('ExecStart', '').partition('argv[]=')[2].partition(' ;')[0]
+    path = _script_path(argv)
+    return (values.get('User', '').strip() or 'root', path) if path else None
+
+
 def assemble_scheduled(jobs, stat_rows, accounts, members=None):
     """Combine job descriptors with ``stat`` output into scheduled_job evidence.
 
     ``stat_rows`` is ``[(mode, owner, group, path), ...]`` for the job scripts.
-    Jobs whose script could not be statted are dropped (the schema needs owner/mode);
-    the collector records those as missing checks instead.
+    Jobs whose path is not a statted regular file (a directory or a missing script)
+    are dropped: the schema needs the script's owner and mode.
     """
     members = members or {}
     account_names = [a['data']['name'] for a in accounts]

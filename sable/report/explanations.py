@@ -19,8 +19,20 @@ def explain_step(edge, evidence):
     prefix = f'An attacker with access to {source} could '
     if edge.get('unknown_id') or edge['breakdown']['strength'] == 'unknown':
         prefix = f'If the missing evidence is confirmed, an attacker with access to {source} could '
+    if edge['rule'] == 'credential_reuse':
+        stored = next((r['data']['path'] for r in records if r['type'] == 'credential_location'), None)
+        if stored:
+            return (f'If the password stored in {stored} is also used by {target}, an attacker who read it could '
+                    'sign in as that account. Reuse is inferred and was not verified.')
+    if edge['rule'] == 'unknown_sudo':
+        return (f'The sudo rules for {source} could not be read in this scan. If that account is allowed to run '
+                f'a suitable command through sudo, it could reach {target}.')
     for record in records:
         data, kind = record['data'], record['type']
+        if kind == 'file_permission' and edge['rule'].startswith('writable_'):
+            return prefix + f"modify {data['path']}, whose permissions (mode {data['mode']}) allow this account to write to it, to reach {target}."
+        if kind == 'file_permission' and edge['rule'] == 'readable_private_key':
+            return prefix + f"read the private key {data['path']}, readable through its permissions (mode {data['mode']})."
         if kind == 'capability' and any('cap_setuid' in cap for cap in data['capabilities']):
             return prefix + f"use the cap_setuid capability on {data['path']} to change the process user identity and reach {target}."
         if kind == 'scheduled_job' and data['writable_by']:

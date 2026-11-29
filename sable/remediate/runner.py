@@ -6,8 +6,14 @@ from sable.remediate.errors import RemediationError
 from sable.remediate.operations import validate_operation
 
 
+POSIX = os.name == 'posix'
+
+
 class LocalRunner:
     def stat(self, path):
+        if not POSIX:
+            raise RemediationError('Applying and rolling back changes must run on the assessed Linux host '
+                                   '(copy fix.sh there, or run sable on it)')
         try:
             info = os.lstat(path)
             if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):

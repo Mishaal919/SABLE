@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SABLE User Manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<h1>SABLE: how to test every feature</h1>
+<p class="lead">SABLE logs in to a Linux server over SSH (read-only), finds routes to more access, and recommends fixes. Assess only systems you are permitted to assess.</p>
+<p>Commands are for <strong>Windows PowerShell</strong> in the project folder. You need Python 3.10+ and, from test 5 on, Docker Desktop. Run the tests in order: later ones reuse earlier files.</p>
+
+<h2>Setup</h2>
+<p><strong>Install once:</strong></p>
+<pre>python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev,app]"</pre>
+<p><strong>In every new terminal:</strong></p>
+<pre>Set-Alias sable "$PWD\.venv\Scripts\sable.exe"
+$env:SABLE_PW = "auditorpass"
+$env:SABLE_ASSESSOR = "assessorpass"</pre>
+<p><strong>Start or reset the practice lab</strong> (Docker running; wait a few seconds before scanning). It listens on this computer only: ports 2221 weak1, 2222 weak2, 2223 weak3, 2224 hardened, 2225 Ubuntu 24.04, 2226 Debian 12.</p>
+<pre>docker compose -f targets/docker-compose.yml up -d --build --force-recreate</pre>
+<p>When finished, remove it with <code>docker compose -f targets/docker-compose.yml down</code>. Add <code>--help</code> to any <code>sable</code> command to see its options.</p>
+
+<h2>Without a server</h2>
+
+<h3>1. Self-tests</h3>
+<pre>.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m pytest -q tests/integration</pre>
+<p class="expect">No failures (Windows: 381 passed, 10 skipped; then 27 passed, 6 skipped).</p>
+
+<h3>2. Analyse saved snapshots</h3>
+<pre>sable analyze targets/weak1/snapshot.json --output output\offline-weak1
+sable analyze targets/weak2/snapshot.json --config targets/weak2/sable.yaml --output output\offline-weak2
+sable analyze targets/weak3/snapshot.json --output output\offline-weak3
+sable analyze targets/hardened/snapshot.json --output output\offline-hardened</pre>
+<p class="expect">weak1: paths 0.900 High and 0.073 Low. weak2: root 0.900. weak3: 0.900 and 0.800. hardened: no paths. Each folder has <code>report.html</code>, <code>results.json</code> and <code>summary.txt</code>.</p>
+
+<h3>3. Plan and report as separate steps</h3>
+<pre>sable plan tests/fixtures/results/weak1.analysis.json --output output\planned.json
+sable report output\planned.json --output output\planned-report</pre>
+<p class="expect">One path, 0.900 High; <code>output\planned-report\report.html</code> exists.</p>
+
+<h3>4. Settings</h3>
+<pre>sable analyze targets/weak1/snapshot.json --path-cutoff 1 --output output\cutoff
+"bands:`n  high_min: 0.95`n  medium_min: 0.5" | Set-Content -Encoding utf8 output\custom.yaml
+sable analyze targets/weak3/snapshot.json --config output\custom.yaml --output output\custom</pre>
+<p class="expect">The longer weak1 route disappears; weak3's paths show Medium instead of High.</p>
+
+<h2>Scanning the lab</h2>
+
+<h3>5. Scan and open the report</h3>
+<pre>sable scan auditor@127.0.0.1 --port 2223 --password-env SABLE_PW --accept-new-host-key --output output\weak3
+start output\weak3\report.html</pre>
+<p class="expect">Type <code>y</code> at the authorisation question. Root 0.900 and <code>/etc/shadow</code> 0.800; fixes <code>setcap -r /opt/python</code> and <code>chmod 640 /etc/shadow</code>; certificate <code>passed</code>.</p>
+
+<h3>6. Navigate the report</h3>
+<p>Top to bottom: <strong>Executive summary</strong>, <strong>Scan details</strong> (including checks not collected), <strong>Ranked paths</strong>, <strong>Evidence</strong> (click a line to open it), <strong>Fixes</strong> with rollback, <strong>Residual risk</strong>, <strong>Next best checks</strong>, <strong>No-writes certificate</strong>, <strong>Interactive what-if</strong>, <strong>Limitations</strong>.</p>
+<p>In the what-if section: tick <code>f-01</code>, then <strong>Select recommended</strong>, then <strong>Clear selection</strong>.</p>
+<p class="expect">1 of 2, then 0 of 2, then 2 of 2 paths remain. The report also works offline.</p>
+
+<h3>7. Typed password</h3>
+<pre>sable scan auditor@127.0.0.1 --port 2223 --accept-new-host-key --output output\weak3-typed</pre>
+<p class="expect">Type <code>auditorpass</code> (hidden), then <code>y</code>. Same result as test 5.</p>
+
+<h3>8. SSH key</h3>
+<pre>New-Item -ItemType Directory -Force output\key
+ssh-keygen -q -t ed25519 -f output\key\labkey -N '""'
+docker cp output\key\labkey.pub sable-weak3:/tmp/labkey.pub
+docker exec sable-weak3 sh -c 'install -d -m 700 -o auditor -g auditor /home/auditor/.ssh &amp;&amp; install -m 600 -o auditor -g auditor /tmp/labkey.pub /home/auditor/.ssh/authorized_keys'
+sable scan auditor@127.0.0.1 --port 2223 --key output\key\labkey --accept-new-host-key --yes --output output\weak3-key</pre>
+<p class="expect">No password asked. Same result as test 5.</p>
+
+<h3>9. Unknowns, then an elevated scan</h3>
+<pre>sable scan auditor@127.0.0.1 --port 2221 --password-env SABLE_PW --accept-new-host-key --yes --output output\weak1
+sable scan assessor@127.0.0.1 --port 2221 --password-env SABLE_ASSESSOR --accept-new-host-key --elevated --yes --output output\weak1-elevated</pre>
+<p class="expect">First: route to root 0.073 Low and <code>Next best check: sudoers_full</code>. Elevated: it rises to 0.257 and that line disappears.</p>
+
+<h3>10. Extra entry point</h3>
+<pre>sable scan auditor@127.0.0.1 --port 2222 --password-env SABLE_PW --accept-new-host-key --yes --output output\weak2-default
+sable scan auditor@127.0.0.1 --port 2222 --password-env SABLE_PW --accept-new-host-key --yes --config targets/weak2/sable.yaml --output output\weak2</pre>
+<p class="expect">No path at first; after adding <code>www-data</code>, root 0.900 High.</p>
+
+<h3>11. Clean server and other Linux versions</h3>
+<pre>sable scan auditor@127.0.0.1 --port 2224 --password-env SABLE_PW --accept-new-host-key --yes --output output\hardened
+sable scan auditor@127.0.0.1 --port 2225 --password-env SABLE_PW --accept-new-host-key --yes --output output\ubuntu2404
+sable scan auditor@127.0.0.1 --port 2226 --password-env SABLE_PW --accept-new-host-key --yes --output output\debian12</pre>
+<p class="expect">Port 2224: no paths. Ports 2225 and 2226: <code>/etc/shadow</code> 0.800. All certificates pass.</p>
+
+<h3>12. No-writes certificate: failed and turned off</h3>
+<p>The first command writes a file on the server for 30 seconds; run the second immediately.</p>
+<pre>docker exec -d sable-hardened sh -c 'for i in $(seq 150); do echo $i > /opt/demo-write.txt; sleep 0.2; done'
+sable scan auditor@127.0.0.1 --port 2224 --password-env SABLE_PW --accept-new-host-key --yes --output output\hardened-write
+sable scan auditor@127.0.0.1 --port 2224 --password-env SABLE_PW --accept-new-host-key --yes --no-certificate --output output\hardened-nocert</pre>
+<p class="expect"><code>failed</code> (its report names <code>/opt/demo-write.txt</code>), then <code>not_run</code>.</p>
+
+<h2>Fixing and rolling back</h2>
+
+<h3>13. Fix scripts, compare, roll back</h3>
+<pre>sable remediate output\weak2\results.json --output output\weak2\fix
+docker cp output\weak2\fix\fix.sh sable-weak2:/root/fix.sh
+docker cp output\weak2\fix\rollback.sh sable-weak2:/root/rollback.sh
+docker exec -w /root sable-weak2 bash fix.sh
+docker exec sable-weak2 stat -c '%a %U:%G %n' /opt/backup.sh
+sable scan auditor@127.0.0.1 --port 2222 --password-env SABLE_PW --accept-new-host-key --yes --config targets/weak2/sable.yaml --output output\weak2-fixed
+sable compare output\weak2\results.json output\weak2-fixed\results.json
+docker exec -w /root sable-weak2 bash rollback.sh
+docker exec sable-weak2 stat -c '%a %U:%G %n' /opt/backup.sh</pre>
+<p class="expect">After the fix: <code>755 root:root</code>, no paths, and <code>p-01</code> listed as removed. After rollback: <code>775 root:www-data</code>.</p>
+
+<h3>14. Recovery protection and manual fixes</h3>
+<pre>docker exec -w /root sable-weak2 bash fix.sh
+docker exec -w /root sable-weak2 sh -c 'SABLE_STATE=run2.tsv bash fix.sh &amp;&amp; SABLE_STATE=run2.tsv bash rollback.sh'
+sable remediate output\weak3\results.json --output output\weak3\fix
+Get-Content output\weak3\fix\fix.sh</pre>
+<p class="expect">The first command refuses (<code>State already exists</code>); the second succeeds silently. In the script, <code>chmod</code> is a command but <code>setcap</code> is only a <code>recommend-only</code> comment.</p>
+
+<h3>15. SABLE applies the fix itself</h3>
+<p>Installs SABLE inside weak2 (needs internet, takes a few minutes):</p>
+<pre>tar -cf output\sable.tar --exclude=__pycache__ sable schemas pyproject.toml targets
+docker cp output\sable.tar sable-weak2:/root/sable.tar
+docker exec sable-weak2 sh -c 'apt-get update -qq &amp;&amp; apt-get install -y -qq python3-venv >/dev/null &amp;&amp; mkdir -p /root/sable &amp;&amp; tar -xf /root/sable.tar -C /root/sable &amp;&amp; python3 -m venv /root/venv &amp;&amp; /root/venv/bin/pip install -q /root/sable[app] &amp;&amp; echo setup-ok'
+docker cp output\weak2\results.json sable-weak2:/root/results.json</pre>
+<p>Apply (type <code>y</code>), then roll back:</p>
+<pre>docker exec -it -w /root sable-weak2 /root/venv/bin/sable remediate results.json --apply --rescan --config sable/targets/weak2/sable.yaml --state run1.json --output out
+docker exec -w /root sable-weak2 /root/venv/bin/sable rollback run1.json</pre>
+<p class="expect"><code>Applied 1 fix(es)</code> and <code>paths match: True</code>; then <code>Restored 1 path(s)</code>.</p>
+
+<h2 style="break-before: page">Evidence and safety</h2>
+
+<h3>16. Replay and validate</h3>
+<pre>sable analyze --snapshot output\weak1\snapshot.json --output output\replay
+(Get-FileHash output\weak1\results.json).Hash -eq (Get-FileHash output\replay\results.json).Hash
+sable validate snapshot output\weak1\snapshot.json
+sable validate results output\weak1\results.json --snapshot output\weak1\snapshot.json</pre>
+<p class="expect"><code>True</code>, then both files <code>Valid</code>.</p>
+
+<h3>17. Secrets stay out of the output</h3>
+<pre>Select-String -Path output\weak1\*.json, output\weak1\*.html, output\weak1\*.txt, audit.log -Pattern "S3cr3t-LAB-ONLY", "auditorpass" -SimpleMatch
+$env:HIDE = "dbadmin"
+sable analyze targets/weak1/snapshot.json --redact-env HIDE --output output\redacted
+Select-String -Path output\redacted\results.json -Pattern "dbadmin" -SimpleMatch
+(Select-String -Path output\redacted\results.json -Pattern "[REDACTED]" -SimpleMatch).Count</pre>
+<p class="expect">Both searches for secrets print nothing; the last line prints a number above zero.</p>
+
+<h3>18. Audit log</h3>
+<pre>sable scan auditor@127.0.0.1 --port 2224 --password-env SABLE_PW --accept-new-host-key --yes --audit-log output\my-audit.log --output output\audited
+Get-Content output\my-audit.log -Tail 3</pre>
+<p class="expect">Each line shows time, command name, exit code, duration and the exact command.</p>
+
+<h3>19. Collect only</h3>
+<pre>.venv\Scripts\python -m sable.collect auditor@127.0.0.1 --port 2223 --password-env SABLE_PW --accept-new-host-key --yes --output output\collected\snapshot.json
+sable analyze output\collected\snapshot.json --output output\collected</pre>
+<p class="expect">A snapshot is written; analysing it gives the paths from test 5.</p>
+
+<h3>20. Safe failures</h3>
+<p>Each command stops with the message in the comment above it. In the second block, type <code>n</code> at the question.</p>
+<pre>$env:BAD = "wrong"
+# authentication failed
+sable scan auditor@127.0.0.1 --port 2221 --password-env BAD --accept-new-host-key --yes
+# could not reach the host
+sable scan auditor@127.0.0.1 --port 2299 --password-env SABLE_PW --accept-new-host-key --yes
+# environment variable is not set
+sable scan auditor@127.0.0.1 --port 2221 --password-env NOT_SET --yes
+# scan target must be user@host
+sable scan 127.0.0.1 --port 2221 --password-env SABLE_PW --yes
+# Cannot read or write a valid input/output file
+sable analyze no-such-file.json
+# invalid field at meta
+sable validate results targets/weak1/snapshot.json</pre>
+<pre># authorisation declined
+sable scan auditor@127.0.0.1 --port 2221 --password-env SABLE_PW --accept-new-host-key</pre>
+<pre># unknown host key (succeeds if this computer already saved the key)
+sable scan auditor@127.0.0.1 --port 2221 --password-env SABLE_PW --yes
+# must run on the assessed Linux host
+sable remediate output\weak2\results.json --apply --yes --output output\win-apply --state output\win-state.json</pre>
+
+</body>
+</html>
